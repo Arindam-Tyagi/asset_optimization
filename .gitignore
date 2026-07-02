@@ -1,0 +1,69 @@
+# ── Python ──────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+.venv/
+venv/
+.Python
+pip-log.txt
+pip-delete-this-directory.txt
+
+# ── uv ──────────────────────────────────────────────────────────────────
+.uv/
+uv.lock
+
+# ── mypy ────────────────────────────────────────────────────────────────
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# ── ruff ────────────────────────────────────────────────────────────────
+.ruff_cache/
+
+# ── pytest ───────────────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# ── Node / Frontend ──────────────────────────────────────────────────────
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+
+# ── Environment / Secrets ────────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# ── Docker ───────────────────────────────────────────────────────────────
+.docker/
+
+# ── IDEs ─────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ── OS ───────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── Reports / Generated Files ────────────────────────────────────────────
+report_storage/
+
+# ── Alembic (never ignore versions/) ─────────────────────────────────────
+# alembic/versions is committed; never add it here
+
+# ── Logs ─────────────────────────────────────────────────────────────────
+*.log
+logs/
