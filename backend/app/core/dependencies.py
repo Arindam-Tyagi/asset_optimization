@@ -1,8 +1,9 @@
 """FastAPI dependency injection factories.
 
 All Depends() factories are defined here. Route handlers import these
-and declare them as function parameters — never instantiate services inline.
+and declare them as function parameters; never instantiate services inline.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -13,19 +14,22 @@ from fastapi import Cookie, Depends, Header
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import AuthenticationError, ForbiddenError, NotFoundError
+from app.core.exceptions import AuthenticationError
 from app.core.security import decode_token
 from app.infrastructure.cache.client import get_redis_pool
+from app.infrastructure.database.repositories.user_repository import (
+    RefreshTokenRepository,
+    UserRepository,
+)
 from app.infrastructure.database.session import AsyncSessionFactory
+from app.services.auth_service import AuthService, UserService
 
-
-# ── Database ─────────────────────────────────────────────────────────────
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     """Yield an async SQLAlchemy session; close on exit.
 
     Transaction boundaries are the responsibility of the service layer.
-    This dependency yields an open session — services must commit or rollback.
+    This dependency yields an open session; services must commit or rollback.
     """
     async with AsyncSessionFactory() as session:
         try:
@@ -37,8 +41,6 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 DBSession = Annotated[AsyncSession, Depends(get_db)]
 
 
-# ── Cache ─────────────────────────────────────────────────────────────────
-
 async def get_redis() -> AsyncGenerator[Redis, None]:
     """Yield a Redis connection from the connection pool."""
     pool = get_redis_pool()
@@ -48,8 +50,6 @@ async def get_redis() -> AsyncGenerator[Redis, None]:
 
 RedisClient = Annotated[Redis, Depends(get_redis)]
 
-
-# ── Pagination ────────────────────────────────────────────────────────────
 
 class PaginationParams:
     """Standard pagination parameters injected via query string."""
@@ -76,8 +76,6 @@ class PaginationParams:
 Pagination = Annotated[PaginationParams, Depends(PaginationParams)]
 
 
-# ── Authentication ────────────────────────────────────────────────────────
-
 class UserInToken:
     """Authenticated user identity extracted from JWT claims."""
 
@@ -89,14 +87,7 @@ class UserInToken:
 async def get_current_user(
     authorization: Annotated[str | None, Header()] = None,
 ) -> UserInToken:
-    """Extract and validate the JWT access token from the Authorization header.
-
-    Returns:
-        UserInToken with the authenticated user's ID and email.
-
-    Raises:
-        AuthenticationError: If the header is missing, malformed, or the token is invalid.
-    """
+    """Extract and validate the JWT access token from the Authorization header."""
     if not authorization:
         raise AuthenticationError("Authorization header is required.")
 
@@ -104,9 +95,7 @@ async def get_current_user(
     if len(parts) != 2 or parts[0].lower() != "bearer":  # noqa: S105
         raise AuthenticationError("Invalid Authorization header format. Use: Bearer <token>")
 
-    token = parts[1]
-    payload = decode_token(token, expected_type="access")
-
+    payload = decode_token(parts[1], expected_type="access")
     sub = payload.get("sub")
     email = payload.get("email", "")
 
@@ -127,10 +116,7 @@ CurrentUser = Annotated[UserInToken, Depends(get_current_user)]
 async def get_current_user_from_cookie(
     refresh_token: Annotated[str | None, Cookie()] = None,
 ) -> UserInToken:
-    """Extract user identity from the refresh_token HttpOnly cookie.
-
-    Used exclusively by the token refresh endpoint.
-    """
+    """Extract user identity from the refresh_token HttpOnly cookie."""
     if not refresh_token:
         raise AuthenticationError("Refresh token cookie is missing.")
 
@@ -139,7 +125,67 @@ async def get_current_user_from_cookie(
     if not sub:
         raise AuthenticationError("Refresh token is missing required 'sub' claim.")
 
-    return UserInToken(user_id=uuid.UUID(sub), email=payload.get("email", ""))
+    try:
+        user_id = uuid.UUID(sub)
+    except ValueError as e:
+        raise AuthenticationError("Refresh token 'sub' claim is not a valid UUID.") from e
+
+    return UserInToken(user_id=user_id, email=payload.get("email", ""))
 
 
 RefreshTokenUser = Annotated[UserInToken, Depends(get_current_user_from_cookie)]
+
+
+def get_auth_service(db: DBSession) -> AuthService:
+    """Build the authentication service with SQLAlchemy repositories."""
+    user_repo = UserRepository(db)
+    token_repo = RefreshTokenRepository(db)
+    return AuthService(session=db, user_repo=user_repo, token_repo=token_repo)
+
+
+AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
+
+
+def get_user_service(db: DBSession) -> UserService:
+    """Build the user profile service with SQLAlchemy repositories."""
+    user_repo = UserRepository(db)
+    return UserService(session=db, user_repo=user_repo)
+
+
+UserServiceDep = Annotated[UserService, Depends(get_user_service)]
+
+
+def get_asset_service(db: DBSession) -> "AssetService":
+    """Build the asset service."""
+    from app.services.asset_service import AssetService
+    return AssetService(db)
+
+
+AssetServiceDep = Annotated["AssetService", Depends(get_asset_service)]
+
+
+def get_market_data_service(db: DBSession) -> "MarketDataService":
+    """Build the market data service."""
+    from app.services.market_data_service import MarketDataService
+    return MarketDataService(db)
+
+
+MarketDataServiceDep = Annotated["MarketDataService", Depends(get_market_data_service)]
+
+
+def get_portfolio_service(db: DBSession) -> "PortfolioService":
+    """Build the portfolio management service."""
+    from app.services.portfolio_service import PortfolioService
+    return PortfolioService(db)
+
+
+PortfolioServiceDep = Annotated["PortfolioService", Depends(get_portfolio_service)]
+
+
+def get_goal_service(db: DBSession) -> "GoalService":
+    """Build the goal service."""
+    from app.services.goal_service import GoalService
+    return GoalService(db)
+
+
+GoalServiceDep = Annotated["GoalService", Depends(get_goal_service)]

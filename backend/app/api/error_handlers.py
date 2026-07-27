@@ -1,9 +1,10 @@
-"""FastAPI exception → JSON response mapping.
+"""FastAPI exception â†’ JSON response mapping.
 
 This is the ONLY place in the codebase where WealthPlatformError subclasses
 are caught and converted to HTTP responses. All other layers raise domain
 exceptions and let them propagate here.
 """
+
 from __future__ import annotations
 
 from fastapi import FastAPI, Request
@@ -46,7 +47,7 @@ def _error_response(code: str, message: str, status: int, meta: dict | None = No
     )
 
 
-def register_error_handlers(app: FastAPI) -> None:
+def register_error_handlers(app: FastAPI) -> None:  # noqa: C901
     """Register all exception handlers on the FastAPI application instance."""
 
     @app.exception_handler(WealthPlatformError)
@@ -63,7 +64,9 @@ def register_error_handlers(app: FastAPI) -> None:
         return _error_response("AUTHENTICATION_REQUIRED", exc.message, 401)
 
     @app.exception_handler(InvalidCredentialsError)
-    async def handle_invalid_credentials(request: Request, exc: InvalidCredentialsError) -> JSONResponse:
+    async def handle_invalid_credentials(
+        request: Request, exc: InvalidCredentialsError
+    ) -> JSONResponse:
         return _error_response("INVALID_CREDENTIALS", exc.message, 401)
 
     @app.exception_handler(AccountInactiveError)
@@ -77,8 +80,10 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(DisclaimerNotAcceptedError)
     async def handle_disclaimer(request: Request, exc: DisclaimerNotAcceptedError) -> JSONResponse:
         return _error_response(
-            "DISCLAIMER_NOT_ACCEPTED", exc.message, 403,
-            meta={"required_version": exc.required_version}
+            "DISCLAIMER_NOT_ACCEPTED",
+            exc.message,
+            403,
+            meta={"required_version": exc.required_version},
         )
 
     @app.exception_handler(OnboardingIncompleteError)
@@ -100,14 +105,20 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ConstraintInfeasibleError)
     async def handle_infeasible(request: Request, exc: ConstraintInfeasibleError) -> JSONResponse:
         return _error_response(
-            "CONSTRAINT_INFEASIBLE", exc.message, 422,
+            "CONSTRAINT_INFEASIBLE",
+            exc.message,
+            422,
             meta={"conflicts": exc.conflicts, "suggestions": exc.suggestions},
         )
 
     @app.exception_handler(OptimizationFailedError)
-    async def handle_optimization_failed(request: Request, exc: OptimizationFailedError) -> JSONResponse:
+    async def handle_optimization_failed(
+        request: Request, exc: OptimizationFailedError
+    ) -> JSONResponse:
         return _error_response(
-            "OPTIMIZATION_FAILED", exc.message, 422,
+            "OPTIMIZATION_FAILED",
+            exc.message,
+            422,
             meta={"iterations_used": exc.iterations_used},
         )
 
@@ -120,7 +131,9 @@ def register_error_handlers(app: FastAPI) -> None:
         return _error_response("DATA_UNAVAILABLE", exc.message, 503)
 
     @app.exception_handler(AIProviderUnavailableError)
-    async def handle_ai_unavailable(request: Request, exc: AIProviderUnavailableError) -> JSONResponse:
+    async def handle_ai_unavailable(
+        request: Request, exc: AIProviderUnavailableError
+    ) -> JSONResponse:
         return _error_response("AI_PROVIDER_UNAVAILABLE", exc.message, 503)
 
     @app.exception_handler(TaskNotFoundError)
@@ -138,16 +151,24 @@ def register_error_handlers(app: FastAPI) -> None:
         return response
 
     @app.exception_handler(RequestValidationError)
-    async def handle_validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+    async def handle_validation_error(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
         """Convert Pydantic v2 validation errors to the standard error envelope."""
         errors = exc.errors()
-        first = errors[0] if errors else {}
-        field = ".".join(str(loc) for loc in first.get("loc", [])[1:])  # skip 'body'
+        sanitized_errors: list[dict] = []
+        for error in errors:
+            sanitized = dict(error)
+            if "ctx" in sanitized:
+                sanitized["ctx"] = {key: str(value) for key, value in sanitized["ctx"].items()}
+            sanitized_errors.append(sanitized)
+
+        first = sanitized_errors[0] if sanitized_errors else {}
         return _error_response(
             "VALIDATION_ERROR",
             first.get("msg", "Validation failed"),
             422,
-            meta={"errors": errors},
+            meta={"errors": sanitized_errors},
         )
 
     @app.exception_handler(StarletteHTTPException)

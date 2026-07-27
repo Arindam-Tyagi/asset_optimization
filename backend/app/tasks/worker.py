@@ -32,9 +32,9 @@ async def shutdown(ctx: dict) -> None:
     logger.info("ARQ worker shutdown complete")
 
 
-# ── Task imports (uncomment as phases are implemented) ──────────────────
+# ── Task imports ─────────────────────────────────────────────────────────
+from app.tasks.market_data_task import backfill_price_history, refresh_price_history
 # from app.tasks.analysis_task import portfolio_analysis
-# from app.tasks.market_data_task import refresh_price_history
 # from app.tasks.health_score_task import compute_health_scores
 # from app.tasks.report_task import generate_report
 
@@ -49,18 +49,19 @@ class WorkerSettings:
     on_startup = startup
     on_shutdown = shutdown
 
-    # Registered task functions (populated as phases are implemented)
+    # Registered task functions
     functions: list = [
+        refresh_price_history,
+        backfill_price_history,
         # portfolio_analysis,
-        # refresh_price_history,
         # compute_health_scores,
         # generate_report,
     ]
 
-    # Cron jobs (populated as phases are implemented)
+    # Cron jobs
     cron_jobs: list = [
-        # cron(refresh_price_history, hour={18}, minute={30}),  # 6:30 PM UTC daily
-        # cron(compute_health_scores, hour={19}, minute={0}),   # 7:00 PM UTC daily
+        cron(refresh_price_history, hour={18}, minute={30}),  # 6:30 PM UTC daily
+        # cron(compute_health_scores, hour={19}, minute={0}),
     ]
 
     # Worker configuration

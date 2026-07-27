@@ -80,26 +80,31 @@ def create_app() -> FastAPI:
 
 def _register_routers(app: FastAPI) -> None:
     """Register all API routers under /api/v1."""
+    from app.api.routers.auth import router as auth_router
     from app.api.routers.health import router as health_router
+    from app.api.routers.users import router as users_router
+    from app.api.routers.assets import router as assets_router
+    from app.api.routers.portfolios import portfolios_router, positions_router
+    from app.api.routers.goals import router as goals_router
+    from app.api.routers.constraints import router as constraints_router
 
-    # Health check (no prefix — accessible at /api/v1/health)
+    # Phase 0
     app.include_router(health_router, prefix=settings.api_prefix)
+    # Phase 1
+    app.include_router(auth_router, prefix=settings.api_prefix)
+    app.include_router(users_router, prefix=settings.api_prefix)
+    app.include_router(assets_router, prefix=settings.api_prefix)
+    # Phase 2
+    app.include_router(portfolios_router, prefix=settings.api_prefix)
+    app.include_router(positions_router, prefix=settings.api_prefix)
+    app.include_router(goals_router, prefix=settings.api_prefix)
+    app.include_router(constraints_router, prefix=settings.api_prefix)
 
-    # Phase 2+ routers are registered here as they are implemented:
-    # from app.api.routers.auth import router as auth_router
-    # from app.api.routers.users import router as users_router
-    # from app.api.routers.portfolios import router as portfolios_router
-    # from app.api.routers.positions import router as positions_router
-    # from app.api.routers.assets import router as assets_router
-    # from app.api.routers.goals import router as goals_router
-    # from app.api.routers.constraints import router as constraints_router
+    # Phase 3+ routers registered here as implemented:
     # from app.api.routers.analysis import router as analysis_router
     # from app.api.routers.advisor import router as advisor_router
     # from app.api.routers.reports import router as reports_router
     # from app.api.routers.notifications import router as notifications_router
-    #
-    # app.include_router(auth_router, prefix=settings.api_prefix)
-    # ... etc.
 
 
 # Module-level app instance for uvicorn

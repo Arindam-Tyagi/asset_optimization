@@ -113,7 +113,8 @@ mypy app/
 | Phase | Focus | Status |
 |---|---|---|
 | 0 | Foundation (Docker, DB, app skeleton) | ✅ Complete |
-| 1 | Auth + Portfolios + Market Data | 🔜 Next |
+| 1 | Authentication | Complete |
+| 1b | Portfolios + Market Data | Next |
 | 2 | Optimization Engine + Decision Engine | 📋 Planned |
 | 3 | Frontend (React) | 📋 Planned |
 | 4 | AI Advisor + RAG | 📋 Planned |
