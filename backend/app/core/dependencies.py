@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import AsyncGenerator
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Cookie, Depends, Header
 from redis.asyncio import Redis
@@ -161,7 +161,7 @@ def get_asset_service(db: DBSession) -> "AssetService":
     return AssetService(db)
 
 
-AssetServiceDep = Annotated["AssetService", Depends(get_asset_service)]
+AssetServiceDep = Annotated[Any, Depends(get_asset_service)]
 
 
 def get_market_data_service(db: DBSession) -> "MarketDataService":
@@ -170,7 +170,7 @@ def get_market_data_service(db: DBSession) -> "MarketDataService":
     return MarketDataService(db)
 
 
-MarketDataServiceDep = Annotated["MarketDataService", Depends(get_market_data_service)]
+MarketDataServiceDep = Annotated[Any, Depends(get_market_data_service)]
 
 
 def get_portfolio_service(db: DBSession) -> "PortfolioService":
@@ -179,7 +179,7 @@ def get_portfolio_service(db: DBSession) -> "PortfolioService":
     return PortfolioService(db)
 
 
-PortfolioServiceDep = Annotated["PortfolioService", Depends(get_portfolio_service)]
+PortfolioServiceDep = Annotated[Any, Depends(get_portfolio_service)]
 
 
 def get_goal_service(db: DBSession) -> "GoalService":
@@ -188,4 +188,31 @@ def get_goal_service(db: DBSession) -> "GoalService":
     return GoalService(db)
 
 
-GoalServiceDep = Annotated["GoalService", Depends(get_goal_service)]
+GoalServiceDep = Annotated[Any, Depends(get_goal_service)]
+
+
+def get_constraint_service(db: DBSession) -> "ConstraintService":
+    """Build the constraint service."""
+    from app.api.routers.constraints import ConstraintService
+    return ConstraintService(db)
+
+
+ConstraintServiceDep = Annotated[Any, Depends(get_constraint_service)]
+
+
+def get_optimizer_service(db: DBSession) -> "OptimizerService":
+    """Build the portfolio optimizer service."""
+    from app.services.optimizer_service import OptimizerService
+    return OptimizerService(db)
+
+
+OptimizerServiceDep = Annotated[Any, Depends(get_optimizer_service)]
+
+
+def get_risk_service(db: DBSession) -> "RiskService":
+    """Build the risk analytics service."""
+    from app.services.risk_service import RiskService
+    return RiskService(db)
+
+
+RiskServiceDep = Annotated[Any, Depends(get_risk_service)]

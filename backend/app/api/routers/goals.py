@@ -9,7 +9,7 @@ from fastapi import APIRouter, status
 from starlette.responses import Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.core.dependencies import CurrentUser, DBSession
+from app.core.dependencies import CurrentUser, DBSession, GoalServiceDep
 from app.domain.goals.entities import Goal, GoalPriority, GoalType
 from app.schemas.common import SuccessResponse
 from app.services.goal_service import GoalService
@@ -119,17 +119,13 @@ class GoalResponse(BaseModel):
 router = APIRouter(prefix="/portfolios/{portfolio_id}/goals", tags=["Goals"])
 
 
-def _svc(db: DBSession) -> GoalService:
-    return GoalService(db)
-
-
 @router.get("", response_model=SuccessResponse[list[GoalResponse]])
 async def list_goals(
     portfolio_id: uuid.UUID,
     current_user: CurrentUser,
-    db: DBSession,
+    service: GoalServiceDep,
 ) -> SuccessResponse[list[GoalResponse]]:
-    goals = await _svc(db).list(portfolio_id, current_user.id)
+    goals = await service.list(portfolio_id, current_user.id)
     return SuccessResponse(data=[GoalResponse.from_domain(g) for g in goals])
 
 
@@ -138,9 +134,9 @@ async def create_goal(
     portfolio_id: uuid.UUID,
     body: CreateGoalRequest,
     current_user: CurrentUser,
-    db: DBSession,
+    service: GoalServiceDep,
 ) -> SuccessResponse[GoalResponse]:
-    goal = await _svc(db).create(
+    goal = await service.create(
         portfolio_id=portfolio_id,
         user_id=current_user.id,
         goal_type=body.goal_type,
@@ -160,9 +156,9 @@ async def get_goal(
     portfolio_id: uuid.UUID,
     goal_id: uuid.UUID,
     current_user: CurrentUser,
-    db: DBSession,
+    service: GoalServiceDep,
 ) -> SuccessResponse[GoalResponse]:
-    goal = await _svc(db).get(goal_id, portfolio_id, current_user.id)
+    goal = await service.get(goal_id, portfolio_id, current_user.id)
     return SuccessResponse(data=GoalResponse.from_domain(goal))
 
 
@@ -172,9 +168,9 @@ async def update_goal(
     goal_id: uuid.UUID,
     body: UpdateGoalRequest,
     current_user: CurrentUser,
-    db: DBSession,
+    service: GoalServiceDep,
 ) -> SuccessResponse[GoalResponse]:
-    goal = await _svc(db).update(
+    goal = await service.update(
         goal_id, portfolio_id, current_user.id,
         **body.model_dump(exclude_none=True),
     )
@@ -186,9 +182,9 @@ async def delete_goal(
     portfolio_id: uuid.UUID,
     goal_id: uuid.UUID,
     current_user: CurrentUser,
-    db: DBSession,
+    service: GoalServiceDep,
 ) -> Response:
-    await _svc(db).delete(goal_id, portfolio_id, current_user.id)
+    await service.delete(goal_id, portfolio_id, current_user.id)
     return Response(status_code=204)
 
 
@@ -197,8 +193,8 @@ async def activate_goal(
     portfolio_id: uuid.UUID,
     goal_id: uuid.UUID,
     current_user: CurrentUser,
-    db: DBSession,
+    service: GoalServiceDep,
 ) -> SuccessResponse[GoalResponse]:
     """Mark one goal as active (deactivates all others in the portfolio)."""
-    goal = await _svc(db).set_active(goal_id, portfolio_id, current_user.id)
+    goal = await service.set_active(goal_id, portfolio_id, current_user.id)
     return SuccessResponse(data=GoalResponse.from_domain(goal))

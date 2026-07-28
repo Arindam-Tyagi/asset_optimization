@@ -112,11 +112,11 @@ class PortfolioService:
 
         # Validate target_weight is a sane number (0–1 range)
         if target_weight is not None and not (Decimal("0") <= target_weight <= Decimal("1")):
-            raise WealthPlatformError(
-                message="target_weight must be between 0 and 1.",
-                error_code="INVALID_WEIGHT",
-                http_status=422,
-            )
+            class _InvalidWeightError(WealthPlatformError):
+                error_code = "INVALID_WEIGHT"
+                http_status = 422
+            raise _InvalidWeightError("target_weight must be between 0 and 1.")
+
 
         position = await self._position_repo.upsert(
             portfolio_id=portfolio_id,

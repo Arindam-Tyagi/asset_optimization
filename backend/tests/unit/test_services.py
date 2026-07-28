@@ -271,15 +271,34 @@ async def test_register_duplicate_email_raises() -> None:
         token_repo=FakeRefreshTokenRepository(),
     )
     with pytest.raises(EmailAlreadyExistsError):
-        await svc.register(email="test@example.com", password="Password123")  # noqa: S106
+        await svc.register(
+            email="test@example.com",
+            password="Password123",  # noqa: S106
+            full_name=None,
+        )
     session.rollback.assert_awaited_once()
 
 
 @pytest.mark.asyncio
 async def test_login_wrong_password_raises() -> None:
     from app.core.security import hash_password
-    u = _user()
-    u = User(**{**u.__dict__, "hashed_password": hash_password("Correct123")})
+    now = _now()
+    u = User(
+        id=uuid.uuid4(),
+        email="test@example.com",
+        hashed_password=hash_password("Correct123"),
+        full_name="Test",
+        risk_profile=RiskProfile.BALANCED,
+        base_currency="USD",
+        onboarding_complete=True,
+        is_active=True,
+        drift_alert_threshold="0.05",
+        health_score_alert_threshold="5.0",
+        sentiment_alert_threshold="-0.3",
+        disclaimer_version_accepted=None,
+        created_at=now,
+        updated_at=now,
+    )
     session = AsyncMock()
     svc = AuthService(
         session=session,

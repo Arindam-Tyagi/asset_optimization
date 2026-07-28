@@ -87,6 +87,8 @@ def _register_routers(app: FastAPI) -> None:
     from app.api.routers.portfolios import portfolios_router, positions_router
     from app.api.routers.goals import router as goals_router
     from app.api.routers.constraints import router as constraints_router
+    from app.api.routers.optimizer import router as optimizer_router
+    from app.api.routers.risk import router as risk_router
 
     # Phase 0
     app.include_router(health_router, prefix=settings.api_prefix)
@@ -99,6 +101,10 @@ def _register_routers(app: FastAPI) -> None:
     app.include_router(positions_router, prefix=settings.api_prefix)
     app.include_router(goals_router, prefix=settings.api_prefix)
     app.include_router(constraints_router, prefix=settings.api_prefix)
+    # Phase 3
+    app.include_router(optimizer_router, prefix=settings.api_prefix)
+    # Phase 4
+    app.include_router(risk_router, prefix=settings.api_prefix)
 
     # Phase 3+ routers registered here as implemented:
     # from app.api.routers.analysis import router as analysis_router

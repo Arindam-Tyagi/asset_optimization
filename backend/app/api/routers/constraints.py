@@ -127,7 +127,7 @@ class ConstraintService:
 from datetime import datetime
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from app.core.dependencies import CurrentUser, DBSession
+from app.core.dependencies import ConstraintServiceDep, CurrentUser, DBSession
 from app.schemas.common import SuccessResponse
 
 
@@ -191,9 +191,9 @@ router = APIRouter(prefix="/portfolios/{portfolio_id}/constraints", tags=["Const
 async def get_constraints(
     portfolio_id: uuid.UUID,
     current_user: CurrentUser,
-    db: DBSession,
+    service: ConstraintServiceDep,
 ) -> SuccessResponse[ConstraintResponse | None]:
-    cs = await ConstraintService(db).get(portfolio_id, current_user.id)
+    cs = await service.get(portfolio_id, current_user.id)
     return SuccessResponse(data=ConstraintResponse.from_domain(cs) if cs else None)
 
 
@@ -202,9 +202,9 @@ async def upsert_constraints(
     portfolio_id: uuid.UUID,
     body: UpsertConstraintRequest,
     current_user: CurrentUser,
-    db: DBSession,
+    service: ConstraintServiceDep,
 ) -> SuccessResponse[ConstraintResponse]:
-    cs = await ConstraintService(db).upsert(
+    cs = await service.upsert(
         portfolio_id, current_user.id,
         **body.model_dump(exclude_none=True),
     )
