@@ -120,14 +120,6 @@ mypy app/
 | 4 | AI Advisor + RAG | 📋 Planned |
 | 5 | Reports + Notifications + Polish | 📋 Planned |
 
-## Important Rules (from CODING_STANDARDS.md)
 
-- **No `float` for financial arithmetic** — use `Decimal`; serialize as `str`
-- **No `print()`** — use `get_logger(__name__)`
-- **No `HTTPException` in services/domain** — raise domain exceptions
-- **No `extra="allow"` on Pydantic models** — always `extra="forbid"`
-- **All DB queries must filter by `user_id`** — no cross-tenant data access
-
----
 
 *See `ADR.md`, `SAD.md`, `DDD.md` in the design artifacts for full architectural decisions.*
